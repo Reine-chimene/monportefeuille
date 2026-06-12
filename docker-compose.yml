@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: portefeuille-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: portefeuille
+      POSTGRES_PASSWORD: portefeuille_secret
+      POSTGRES_DB: portefeuille
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portefeuille"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: portefeuille-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://portefeuille:portefeuille_secret@db:5432/portefeuille
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: portefeuille-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
